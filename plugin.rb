@@ -11,10 +11,10 @@ require_relative "app/services/aandelen/automatische_transactie"
 require_relative "app/models/aandelen_transaction"
 register_asset "stylesheets/aandelen-tab.scss"
 
-AANDELEN_RECEIVED_NOTIFICATION_TYPE = 999
-
-module Aandelen
+module ::Aandelen
   module PluginHooks
+    AANDELEN_RECEIVED_NOTIFICATION_TYPE = 999
+
     def self.registered?
       @registered ||= false
     end
@@ -79,10 +79,10 @@ after_initialize do
 
     # automatische transactie bij aanmaken nieuwe gebruiker
     on(:user_created) do |new_user|
-      Aandelen::AutomatischeTransactie.execute(new_user)
+      ::Aandelen::AutomatischeTransactie.execute(new_user)
     end
 
-    Aandelen::PluginHooks.register!
+    ::Aandelen::PluginHooks.register!
   rescue => e
     Rails.logger.error("[AANDELEN] Plugin initialization failed: #{e.class}: #{e.message}\n#{e.backtrace.join("\n")}")
   end
