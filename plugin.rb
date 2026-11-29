@@ -44,7 +44,8 @@ module Aandelen
       require_relative "app/validators/aandelen_invite_validator"
 
       Invite.class_eval do
-        validate do
+        # Controleer de jaarlimiet alleen bij het aanmaken van een uitnodiging.
+        validate on: :create do
           AandelenInviteValidator.validate(self)
         end
       end
