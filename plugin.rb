@@ -8,6 +8,7 @@
 
 require "json"
 require_relative "app/services/aandelen/automatische_transactie"
+require_relative "app/services/aandelen/transactie_overzicht"
 require_relative "app/models/aandelen_transaction"
 register_asset "stylesheets/aandelen-tab.scss"
 
@@ -78,8 +79,22 @@ after_initialize do
     end
 
     # automatische transactie bij aanmaken nieuwe gebruiker
+    # Bij :user_created is de invite vaak nog niet aan de gebruiker gekoppeld
+    # (invited_by is dan nil), dus we haken ook in op InvitedUser zodra
+    # user_id ingevuld wordt. De service voorkomt dubbele transacties.
     on(:user_created) do |new_user|
       ::Aandelen::AutomatischeTransactie.execute(new_user)
+    end
+
+    require_dependency "invited_user"
+    InvitedUser.class_eval do
+      after_commit :aandelen_automatische_transactie, on: %i[create update]
+
+      def aandelen_automatische_transactie
+        return if user_id.blank?
+
+        ::Aandelen::AutomatischeTransactie.execute(user, invite&.invited_by)
+      end
     end
 
     ::Aandelen::PluginHooks.register!

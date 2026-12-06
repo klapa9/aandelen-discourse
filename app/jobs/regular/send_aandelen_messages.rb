@@ -16,7 +16,7 @@ module Jobs
       return unless sender && receiver
 
       # 1. Bericht voor de ONTVANGER (anoniem)
-      receiver_pm_topic = find_or_create_shares_pm(receiver)
+      receiver_pm_topic = ::Aandelen::TransactieOverzicht.find_or_create_pm(receiver)
       
       receiver_log_entry = "Een gentleman heeft u zojuist **#{amount} aandelen** gegeven.\n\n"
       receiver_log_entry += "*Omschrijving: #{description}*" if description.present?
@@ -61,7 +61,7 @@ module Jobs
       ]
       random_phrase = gentleman_phrases.sample
       
-      sender_pm_topic = find_or_create_shares_pm(sender)
+      sender_pm_topic = ::Aandelen::TransactieOverzicht.find_or_create_pm(sender)
       
       sender_log_entry = "Je hebt **#{amount} aandelen** verzonden naar #{receiver.username}. #{random_phrase}\n\n"
       sender_log_entry += "*Omschrijving: #{description}*" if description.present?
@@ -73,33 +73,10 @@ module Jobs
         post_type: Post.types[:small_action],
         action_code: "aandelen.sent"
       )
-    end
 
-    private
-
-    def find_or_create_shares_pm(user)
-      pm = TopicCustomField
-             .where(name: "is_aandelen_log", value: "t")
-             .joins(topic: :topic_users)
-             .where(topics: { archetype: 'private_message', user_id: Discourse.system_user.id })
-             .where(topic_users: { user_id: user.id })
-             .first
-             &.topic
-
-      return pm if pm
-
-      post = PostCreator.create!(
-        Discourse.system_user,
-        archetype: Archetype.private_message,
-        title: "Jouw Aandelen Transactieoverzicht",
-        raw: "Dit is een automatisch overzicht van de aandelen die je ontvangt of verstuurt.",
-        target_usernames: user.username,
-        validate: false
-      )
-      
-      post.topic.custom_fields["is_aandelen_log"] = "t"
-      post.topic.save!
-      post.topic
+      # 3. Tabel in het eerste bericht bijwerken (nieuwste transactie bovenaan)
+      ::Aandelen::TransactieOverzicht.refresh!(sender)
+      ::Aandelen::TransactieOverzicht.refresh!(receiver)
     end
   end
 end
